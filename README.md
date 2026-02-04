@@ -1,44 +1,51 @@
-This is a [`ChatGPT`](http://135.181.49.37/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
-## Getting Started
+**ChatGPT Next.js Sample**
 
-First, please create .env file in root folder of project directory.
+- **Overview:**: Minimal Next.js example that proxies requests to the OpenAI Completions API and streams responses to the client using an SSE-style ReadableStream.
 
-```bash
-OPENAI_API_KEY = YOUR API KEY HERE
-```
-
-Second, run the development server:
+- **Quick Start:**: Install deps, set your OpenAI key, and run the dev server.
 
 ```bash
+npm install
+cp .env.example .env.local # create .env.local and set OPENAI_API_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Environment:**: set the OpenAI API key in `OPENAI_API_KEY` (e.g., in `.env.local`). Example:
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+```bash
+OPENAI_API_KEY=sk-...your-key-here...
+```
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+**Project Structure**
+- **API route:**: [pages/api/generate.ts](pages/api/generate.ts) — handles POST requests with JSON `{ messageText }` and returns a streaming completion from OpenAI.
+- **OpenAI stream helper:**: [utils/OpenAIStream.ts](utils/OpenAIStream.ts) — wraps the OpenAI Completions endpoint and converts the streamed response into a browser-friendly ReadableStream (uses `eventsource-parser`).
+- **Frontend container:**: [pages/index.tsx](pages/index.tsx) and [container.tsx](container.tsx) — UI entry that posts user prompts to the API.
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+**API Usage**
+- **Endpoint:**: `POST /api/generate` with `Content-Type: application/json` and body `{ "messageText": "Hello" }`.
+- **Example (curl):**
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+```bash
+curl -X POST http://localhost:3000/api/generate \
+	-H "Content-Type: application/json" \
+	-d '{"messageText":"Hello from curl"}'
+```
 
-## Learn More
+**Important Notes & Recommendations**
+- **Streaming:**: The project uses the OpenAI Completions API (`/v1/completions`) and streams text chunks to the client via a `ReadableStream` implemented in `utils/OpenAIStream.ts`.
+- **Model & Endpoint:**: `pages/api/generate.ts` currently uses `text-davinci-003` (completions). Consider migrating to the Chat Completions API (`gpt-3.5-turbo` / `/v1/chat/completions`) for better conversational behavior.
+- **Statefulness warning:**: The server uses an in-memory `message_junk` variable to accumulate prompts across requests. This is unsafe for production (memory growth, no persistence, no per-user isolation). Replace with a per-session store or send full conversation history from the client.
+- **Security:**: Never expose `OPENAI_API_KEY` to the browser. Keep it only server-side (e.g., in `.env.local`). Add rate-limiting and abuse protection if exposing the endpoint publicly.
+- **Edge runtime:**: The API route sets `runtime: "edge"`. Verify any Node APIs used are compatible with the Edge runtime; `fetch` is available but some Node globals are not.
+- **Dependencies:**: `eventsource-parser` is used to parse streamed SSE-style OpenAI completions.
 
-To learn more about Next.js, take a look at the following resources:
+**Next Steps / Suggestions**
+- **Switch to Chat Completions**: Use `gpt-3.5-turbo` with the chat endpoint for structured messages.
+- **Per-user sessions**: Store conversation history per user (session cookie, database, or server cache).
+- **Error handling & limits**: Add request validation, size limits, and proper error responses.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+If you'd like, I can also:
+- **Run the app locally** and verify the API behavior.
+- **Migrate the example to chat completions** and update the streaming helper.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
